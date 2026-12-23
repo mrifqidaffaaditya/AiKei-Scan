@@ -5,14 +5,17 @@ export function loadOpenCV() {
   if (window.cv && window.cv.Mat) return Promise.resolve(window.cv)
   if (readyPromise) return readyPromise
   readyPromise = new Promise((resolve, reject) => {
+    window.Module = window.Module || {}
+    const prev = window.Module.onRuntimeInitialized
+    window.Module.onRuntimeInitialized = () => {
+      if (typeof prev === 'function') prev()
+      resolve(window.cv)
+    }
     const script = document.createElement('script')
     script.src = 'https://docs.opencv.org/4.13.0/opencv.js'
     script.async = true
     script.onload = () => {
-      const cv = window.cv
-      if (!cv) { reject(new Error('cv missing')); return }
-      if (cv.Mat) { resolve(cv); return }
-      cv.onRuntimeInitialized = () => resolve(cv)
+      if (window.cv && window.cv.Mat) resolve(window.cv)
     }
     script.onerror = () => reject(new Error('opencv load failed'))
     document.head.appendChild(script)
