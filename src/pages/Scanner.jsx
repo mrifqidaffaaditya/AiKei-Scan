@@ -70,19 +70,18 @@ export default function Scanner() {
       setStatus('Merapikan halaman…')
       try {
         const dataUrl = await readFile(f)
-        const processed = await processImage(dataUrl)
-        const page = { id: uid(), name: f.name, dataUrl: processed, ...DEFAULT_PAGE }
-        setPages(prev => {
-          const next = [...prev, page]
-          return next
-        })
+        const page = { id: uid(), name: f.name, dataUrl, processing: true, ...DEFAULT_PAGE }
+        setPages(prev => [...prev, page])
         setSelectedId(page.id)
+        const processed = await processImage(dataUrl)
+        setPages(prev => prev.map(p => p.id === page.id ? { ...p, dataUrl: processed, processing: false } : p))
       } catch {
-        setStatus('Gagal memproses foto.')
+        setPages(prev => prev.map(p => p.id === page.id ? { ...p, processing: false } : p))
+        setStatus('Gagal memproses foto. Foto asli tetap ditampilkan.')
       }
     }
     setProcessing(false)
-    setStatus('PDF sudah diunduh.'.replace('sudah diunduh.', 'siap.'))
+    setStatus('Halaman siap.')
   }, [])
 
   const onDrop = (e) => {
@@ -203,15 +202,23 @@ export default function Scanner() {
             <div>
               <div className="paper-preview">
                 {selected && (
-                  <img
-                    src={selected.dataUrl}
-                    alt="Pratinjau"
-                    style={{
-                      filter: buildFilter(selected),
-                      transform: `rotate(${selected.rotation}deg)`,
-                      transition: 'filter .15s',
-                    }}
-                  />
+                  <>
+                    <img
+                      src={selected.dataUrl}
+                      alt="Pratinjau"
+                      style={{
+                        filter: buildFilter(selected),
+                        transform: `rotate(${selected.rotation}deg)`,
+                        transition: 'filter .15s',
+                        opacity: selected.processing ? 0.6 : 1,
+                      }}
+                    />
+                    {selected.processing && (
+                      <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,.6)', fontWeight: 600 }}>
+                        Merapikan halaman…
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
               <div style={{ marginTop: 8, display: 'flex', gap: 8, justifyContent: 'center' }}>

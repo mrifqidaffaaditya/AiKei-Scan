@@ -36,7 +36,10 @@ function orderPoints(pts) {
 
 export async function processDocument(dataUrl) {
   try {
-    const cv = await loadOpenCV()
+    const cv = await Promise.race([
+      loadOpenCV(),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('opencv timeout')), 8000))
+    ])
     const img = new Image()
     await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = dataUrl })
     const canvas = document.createElement('canvas')
